@@ -1,0 +1,49 @@
+name: Agent task
+description: A well-scoped task to assign to an AI coding agent (Claude or Copilot)
+title: "task: "
+labels: ["agent-task"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Write this as you would brief a capable colleague who has never seen
+        the codebase: the agent starts with this text and the repository,
+        nothing else. Good tasks are small, specific and checkable. Tier 2
+        work (see docs/workflow/risk-tiers.md) needs a human-approved spec first.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: The outcome, and what it is for.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: How the agent, and you, will know it is done. Include the tests that should exist.
+      placeholder: |
+        - Given ..., when ..., then ...
+        - `make verify` passes
+    validations:
+      required: true
+  - type: textarea
+    id: pointers
+    attributes:
+      label: Where to look
+      description: Files, modules, docs, specs or similar past changes to start from.
+  - type: textarea
+    id: boundaries
+    attributes:
+      label: Boundaries
+      description: What must not change (interfaces, files, behaviour), and what is out of scope.
+  - type: dropdown
+    id: tier
+    attributes:
+      label: Risk tier
+      options:
+        - Tier 0 - docs, comments, typos, test-only
+        - Tier 1 - feature or fix in ordinary code
+        - Tier 2 - security-sensitive, data, infrastructure, agent configuration, dependencies or public interface
+    validations:
+      required: true
