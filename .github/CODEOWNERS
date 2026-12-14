@@ -1,0 +1,29 @@
+# Code owners.
+#
+# The last matching pattern wins. Enable "Require review from Code Owners" in
+# the branch ruleset for the default branch, or this file only suggests
+# reviewers and enforces nothing.
+#
+# ADOPT: replace @stLalo with your team handles (for example @org/platform),
+# and add owners for your source directories.
+
+# Default owner for everything not matched below.
+*                               @stLalo
+
+# Agent governance: these files decide what AI agents may do in this
+# repository. A change here is a change to the guardrails, so a human who
+# owns them must approve it. See docs/security/agent-security.md.
+/.claude/                       @stLalo
+/.github/                       @stLalo
+/.mcp.json                      @stLalo
+/AGENTS.md                      @stLalo
+/CLAUDE.md                      @stLalo
+/REVIEW.md                      @stLalo
+/Makefile                       @stLalo
+/scripts/agent-config/          @stLalo
+/scripts/dev/                   @stLalo
+
+# Security-sensitive documentation and decisions.
+/docs/security/                 @stLalo
+/docs/adr/                      @stLalo
+/SECURITY.md                    @stLalo

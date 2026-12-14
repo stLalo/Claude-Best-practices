@@ -1,0 +1,17 @@
+# Keeps the pinned GitHub Actions current. Actions are pinned to commit SHAs
+# (see .claude/rules/ci-workflows.md); Dependabot updates the SHA and the
+# version comment together.
+#
+# ADOPT: add an entry per package ecosystem your project uses (npm, pip,
+# gomod, cargo, docker, ...).
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      actions:
+        patterns: ["*"]

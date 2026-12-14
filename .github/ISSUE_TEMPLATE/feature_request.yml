@@ -1,0 +1,43 @@
+name: Feature request
+description: Propose a new capability or a change in behaviour
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the problem and the outcome you need. The design is worked out
+        in a spec (`/plan-change`) before anything is built.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: Who has this problem, and what does it stop them doing?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired outcome
+      description: What should be possible afterwards. Describe behaviour, not implementation.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Observable conditions that show the request is met.
+      placeholder: |
+        - Given ..., when ..., then ...
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Out of scope
+      description: What this request deliberately does not include.
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints and context
+      description: Compatibility, performance, security or deadline constraints; links to related work.

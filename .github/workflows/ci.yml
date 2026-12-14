@@ -1,0 +1,68 @@
+name: CI
+
+# The same gate agents and developers run locally: `make verify`.
+# Logic lives in the Makefile contract, not here (docs/guides/command-contract.md).
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    # Lint, types, unit tests, agent-config validation and the docs check.
+    # Branch rulesets refer to this job by name: keep it stable.
+    name: Verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Set the repository variable CONTRACT_STRICT=1 once the project's stack
+      # is wired into the contract, so a task that silently does nothing fails.
+      CONTRACT_STRICT: ${{ vars.CONTRACT_STRICT || '0' }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+
+      # ADOPT: add the toolchain setup your stack needs here (setup-node,
+      # setup-python, setup-go, ...), pinned to a commit SHA.
+
+      - name: Install dependencies
+        run: make setup
+
+      - name: Verify
+        run: make verify
+
+      - name: Scan for committed secrets
+        run: make security-scan
+
+  functional:
+    name: Functional tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: verify
+    env:
+      CONTRACT_STRICT: ${{ vars.CONTRACT_STRICT || '0' }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+
+      # ADOPT: start the services your functional tests need (a `services:`
+      # block, docker compose, or an emulator).
+
+      - name: Install dependencies
+        run: make setup
+
+      - name: Functional tests
+        run: make test-functional
