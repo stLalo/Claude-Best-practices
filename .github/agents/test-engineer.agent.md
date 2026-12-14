@@ -1,6 +1,6 @@
 ---
 # GENERATED from .claude/agents/test-engineer.md - edit that file, then run: make sync-agent-config
-name: test-engineer
+name: "test-engineer"
 description: "Writes and runs tests. Use to add missing coverage for existing behaviour, to write the failing tests for a plan task before implementation, to build functional (end-to-end) tests for a user-visible flow, or to investigate flaky tests. Edits test files, fixtures and test helpers only."
 tools: ["read", "search", "edit", "execute"]
 ---

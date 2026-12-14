@@ -1,6 +1,6 @@
 ---
 # GENERATED from .claude/agents/architect.md - edit that file, then run: make sync-agent-config
-name: architect
+name: "architect"
 description: "Designs a change before code is written. Use for any feature, refactor or bug fix that touches more than one module, changes a public interface or data model, or falls in risk tier 1 or 2. Produces a spec, an implementation plan and, for architectural choices, an ADR. Writes only under docs/specs, docs/plans and docs/adr."
 tools: ["read", "search", "execute", "edit", "web"]
 ---

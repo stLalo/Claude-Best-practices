@@ -1,6 +1,6 @@
 ---
 # GENERATED from .claude/agents/docs-writer.md - edit that file, then run: make sync-agent-config
-name: docs-writer
+name: "docs-writer"
 description: "Documentation agent. Use after a change that alters behaviour, interfaces, configuration, setup steps or architecture, and for requests to write or fix guides, runbooks, the README or the changelog. Verifies every command and path it documents. Writes only under docs/, README.md and CHANGELOG.md; reports needed doc-comment changes in source files to the coordinator."
 tools: ["read", "search", "edit", "execute"]
 ---

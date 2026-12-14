@@ -21,5 +21,10 @@ edit hook asks a human to approve changes here.
 - Give every job `timeout-minutes` and every workflow a `concurrency` group.
 - CI runs the same `make` targets developers and agents run locally. Add logic
   to the Makefile contract, not to workflow YAML.
-- Jobs that run an AI agent set a turn or budget cap, list their allowed tools
-  explicitly, and name who may trigger them.
+- Jobs that run an AI agent set a turn or budget cap and name who may trigger
+  them. A scheduled job that can push lists its allowed tools and sets
+  `--permission-mode default`, so the list is enforced: nobody is watching
+  it. Jobs that answer a person keep the action's default permission mode.
+- A job that holds secrets and checks out a pull request sets
+  `AGENT_HOOKS_RUN_PROJECT_CODE: "off"`, so hooks never run that branch's
+  `Makefile` or scripts, and `persist-credentials: false` on the checkout.

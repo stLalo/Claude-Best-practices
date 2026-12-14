@@ -55,6 +55,9 @@ KNOWN_TOOLS = {
 
 # Agents whose independence depends on being unable to change the code.
 READ_ONLY_AGENTS = {"code-reviewer", "security-reviewer", "acceptance-verifier"}
+# Reviewers inspect; they never run the project. The verifier runs the checks,
+# so its shell is not restricted to inspection.
+INSPECT_ONLY_AGENTS = {"code-reviewer", "security-reviewer"}
 WRITE_TOOLS = {"Edit", "Write", "NotebookEdit"}
 
 # Line budgets. Instruction files are loaded into every session; beyond these
@@ -153,9 +156,17 @@ def check_mcp() -> None:
         return
     for name, server in (data.get("mcpServers") or {}).items():
         blob = json.dumps(server)
-        for match in re.finditer(r'"(Authorization|[A-Za-z-]*(?:token|key|secret)[A-Za-z-]*)":\s*"([^"]*)"', blob, re.I):
+        for match in re.finditer(
+            r'"(Authorization|[A-Za-z0-9_-]*(?:token|key|secret|password)[A-Za-z0-9_-]*)":\s*"([^"]*)"', blob, re.I
+        ):
             if "${" not in match.group(2):
                 error(path, f"server '{name}': '{match.group(1)}' must come from an environment variable (${{VAR}}), not a literal")
+        if re.search(r"://[^/@\s\"$]+:[^/@\s\"$]+@", blob):
+            error(path, f"server '{name}': a URL carries a user name and password; use a header with ${{VAR}}")
+        args = [str(a) for a in (server.get("args") or [])] if isinstance(server, dict) else []
+        for flag, value in zip(args, args[1:]):
+            if flag.startswith("-") and re.search(r"(token|key|secret|password)", flag, re.I) and "${" not in value:
+                error(path, f"server '{name}': the value after '{flag}' must come from an environment variable (${{VAR}})")
 
 
 def check_copilot_hooks() -> None:
@@ -251,6 +262,8 @@ def check_agents() -> None:
                 warn(path, f"unknown tool '{tool}'")
         if name in READ_ONLY_AGENTS and WRITE_TOOLS & set(tools):
             error(path, "this agent's independence depends on being read-only; remove Edit/Write")
+        if name in INSPECT_ONLY_AGENTS and "Bash" in tools and "readonly-bash.sh" not in str(meta.get("hooks", "")):
+            error(path, "a reviewer with Bash must run .claude/hooks/readonly-bash.sh as a PreToolUse hook")
         for key in meta:
             if key not in AGENT_KEYS:
                 warn(path, f"unknown front matter key '{key}'")
@@ -307,9 +320,12 @@ def check_workflows() -> None:
             if ref.startswith("./") or ref.startswith("docker://"):
                 continue
             if not re.search(r"@[0-9a-f]{40}$", ref):
-                warn(path, f"action '{ref}' is not pinned to a full commit SHA")
+                error(path, f"action '{ref}' is not pinned to a full commit SHA")
+        # Text an outsider can choose: titles, bodies, branch names, commit messages.
         untrusted = re.compile(
-            r"\$\{\{[^}]*github\.(head_ref|event\.(issue|pull_request|comment|review|discussion)\.(title|body)|event\.head_commit\.message)"
+            r"\$\{\{[^}]*github\.(head_ref|event\.(issue|pull_request|comment|review|discussion)\.(title|body)"
+            r"|event\.pull_request\.head\.(ref|label)|event\.head_commit\.message|event\.commits"
+            r"|event\.workflow_run\.head_(branch|commit))"
         )
         for number, line in enumerate(text.splitlines(), 1):
             if untrusted.search(line) and not re.match(r"^\s*[A-Z][A-Z0-9_]*:\s", line):

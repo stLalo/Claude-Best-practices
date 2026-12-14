@@ -62,8 +62,9 @@ Large or parallel work is coordinated with `/orchestrate`
 **Ask a human first**
 
 - Changing the guardrails: `.claude/settings.json`, `.claude/hooks/`,
-  `.github/workflows/`, `.github/hooks/`, `.github/CODEOWNERS`, `.mcp.json`,
-  `scripts/agent-config/`.
+  `.claude/agents/`, `.github/workflows/`, `.github/hooks/`,
+  `.github/CODEOWNERS`, `.mcp.json`, `scripts/agent-config/`, `scripts/dev/`,
+  `Makefile`.
 - Adding or upgrading a dependency, changing a public interface, or writing a
   database migration.
 - Anything irreversible or visible outside the repository: publishing,

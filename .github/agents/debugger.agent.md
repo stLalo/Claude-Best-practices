@@ -1,6 +1,6 @@
 ---
 # GENERATED from .claude/agents/debugger.md - edit that file, then run: make sync-agent-config
-name: debugger
+name: "debugger"
 description: "Root-cause analysis for a failing test, a build or CI failure, an error or unexpected behaviour. Use before attempting any fix when the cause is not already proven, and after two failed fix attempts. Give it the exact failing command and its output. It finds and proves the cause and proposes the smallest fix; it applies the fix only when asked to."
 tools: ["read", "search", "execute", "edit"]
 ---

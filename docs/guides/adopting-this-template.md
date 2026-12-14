@@ -24,6 +24,23 @@ templates and code owners stay, and the harness files are added next to them.
 Shell scripts must stay executable; `make agent-config-check` reports any
 that are not.
 
+Copilot instruction and agent files you already have under
+`.github/instructions/` and `.github/agents/` are safe: the generator replaces
+and removes only files it wrote (they carry a `GENERATED from` marker). If one
+of yours has the name of a generated file, `make sync-agent-config` stops and
+names it; move its content into the matching file under `.claude/rules/` or
+`.claude/agents/`, or rename it.
+
+The settings are strict on purpose. Two of them are worth a decision when you
+adopt them:
+
+- `sandbox.allowUnsandboxedCommands` is `false`: a command the sandbox blocks
+  cannot be retried outside it. Add the domains and paths your stack needs to
+  the `sandbox` block instead of loosening this.
+- `sandbox.failIfUnavailable` is unset, so Claude Code still starts on a
+  machine that cannot run the sandbox. Set it to `true` once every developer
+  machine and container has the sandbox's dependencies.
+
 ## 2. Fill in the placeholders
 
 Everything the template cannot know is marked. Find the marks:

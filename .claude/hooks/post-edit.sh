@@ -24,17 +24,22 @@ cd "$PROJECT_DIR" || exit 0
 blocking=()
 advisory=()
 
-case "$path" in
-  .claude/rules/*.md|.claude/agents/*.md)
-    if ! sync_out="$(python3 scripts/agent-config/sync.py 2>&1)"; then
-      blocking+=("Regenerating Copilot files from $path failed:"$'\n'"$sync_out")
-    fi ;;
-esac
+# AGENT_HOOKS_RUN_PROJECT_CODE=off: an agent job in CI holds secrets, and these
+# scripts may come from a branch nobody has reviewed. The comment check below
+# is part of the hook itself and still runs.
+if [[ "${AGENT_HOOKS_RUN_PROJECT_CODE:-on}" != off ]]; then
+  case "$path" in
+    .claude/rules/*.md|.claude/agents/*.md)
+      if ! sync_out="$(python3 scripts/agent-config/sync.py 2>&1)"; then
+        blocking+=("Regenerating Copilot files from $path failed:"$'\n'"$sync_out")
+      fi ;;
+  esac
 
-scripts/dev/run.sh format-file "$file" >/dev/null 2>&1 || true
+  scripts/dev/run.sh format-file "$file" >/dev/null 2>&1 || true
 
-if ! lint_out="$(scripts/dev/run.sh lint-file "$file" 2>&1)"; then
-  blocking+=("Lint errors in $path:"$'\n'"$(tail -n 40 <<<"$lint_out")")
+  if ! lint_out="$(scripts/dev/run.sh lint-file "$file" 2>&1)"; then
+    blocking+=("Lint errors in $path:"$'\n'"$(tail -n 40 <<<"$lint_out")")
+  fi
 fi
 
 new_text="$(field '.tool_input.content // .tool_input.new_string')"
@@ -49,7 +54,8 @@ join_lines() { local IFS=$'\n'; printf '%s' "$*"; }
 
 if (( ${#blocking[@]} > 0 )); then
   log_decision block "post-edit: ${blocking[0]%%$'\n'*}"
-  jq -n --arg r "$(join_lines "${blocking[@]}" "${advisory[@]}")" '{decision: "block", reason: $r}'
+  # bash 3.2 (stock macOS) treats an empty array as unset under `set -u`.
+  jq -n --arg r "$(join_lines "${blocking[@]}" ${advisory[@]+"${advisory[@]}"})" '{decision: "block", reason: $r}'
 elif (( ${#advisory[@]} > 0 )); then
   jq -n --arg c "$(join_lines "${advisory[@]}")" \
     '{hookSpecificOutput: {hookEventName: "PostToolUse", additionalContext: $c}}'

@@ -24,8 +24,11 @@ concurrency:
 jobs:
   claude:
     name: Respond to @claude
-    # Only people with write access can start an agent run. The event text is
-    # read by the action through the API; it is never placed in a script.
+    # A cheap first filter: the mention, an author tied to the repository, and
+    # no pull request from a fork. It is not the access check. The action
+    # itself verifies that the person who triggered the run has write access,
+    # and skips fork pull requests unless allow_fork_prs is set. The event text
+    # is read by the action through the API; it is never placed in a script.
     if: >-
       (
         (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude')) ||
@@ -34,7 +37,8 @@ jobs:
         (github.event_name == 'issues' && contains(github.event.issue.body, '@claude'))
       ) &&
       contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'),
-        github.event.comment.author_association || github.event.review.author_association || github.event.issue.author_association)
+        github.event.comment.author_association || github.event.review.author_association || github.event.issue.author_association) &&
+      (github.event.pull_request == null || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -43,11 +47,19 @@ jobs:
       issues: write
       id-token: write
       actions: read
+    env:
+      # This job holds secrets, and on a pull request the Makefile and the
+      # scripts behind it come from the branch under discussion. The hooks
+      # must not run them here; the Verify job in ci.yml runs the gate with a
+      # read-only token and no secrets.
+      AGENT_HOOKS_RUN_PROJECT_CODE: "off"
     steps:
       - name: Check out
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
         with:
           fetch-depth: 1
+          # The action installs its own credential for pushes.
+          persist-credentials: false
 
       - name: Run Claude Code
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298

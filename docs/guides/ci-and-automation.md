@@ -25,11 +25,11 @@ status check. Add toolchain setup and services where the file is marked.
 | | |
 |---|---|
 | Trigger | A new issue comment, review comment or review, or an opened or assigned issue, whose text mentions `@claude` |
-| Who can trigger | Only authors whose association with the repository is owner, member or collaborator. The action also requires write access and rejects bot actors |
+| Who can trigger | The workflow filters on the mention, on an author association of owner, member or collaborator, and on the pull request not coming from a fork. That filter is coarse; the access check is the action's own, which requires write access, rejects bot actors and skips fork pull requests |
 | Does | Runs Claude Code on the request. Work lands on a branch and in a pull request; nothing is merged |
 | Permissions | `contents: write`, `pull-requests: write`, `issues: write`, `id-token: write`, `actions: read`, on the job only |
 | Needs | Secret `ANTHROPIC_API_KEY`, or `CLAUDE_CODE_OAUTH_TOKEN` with the commented input switched |
-| Limits | 45 minutes, 40 turns; runs for the same issue or pull request queue instead of overlapping |
+| Limits | 45 minutes, 40 turns; runs for the same issue or pull request queue instead of overlapping. `AGENT_HOOKS_RUN_PROJECT_CODE` is `off`, so the hooks check comments and paths but never run the branch's `Makefile` or scripts in a job that holds secrets; the `Verify` job runs the gate instead |
 
 ### Claude code review (`.github/workflows/claude-code-review.yml`)
 
@@ -37,7 +37,7 @@ status check. Add toolchain setup and services where the file is marked.
 |---|---|
 | Trigger | Pull request opened, updated, reopened or marked ready |
 | Skips | Drafts, and pull requests from forks (they receive no secrets) |
-| Does | Runs the code review plugin from the official plugin marketplace and posts findings as inline comments, applying `REVIEW.md` |
+| Does | Runs the code review plugin from the official plugin marketplace and posts findings as inline comments, applying `REVIEW.md`. The marketplace is fetched at its default branch: the action accepts only a plain repository URL, so it cannot be pinned to a commit. To remove that dependency, mirror the marketplace into a repository you control and point `plugin_marketplaces` at it |
 | Permissions | `contents: read`, `pull-requests: write`, `id-token: write` |
 | Needs | Secret `ANTHROPIC_API_KEY` |
 | Limits | 30 minutes, 40 turns; the only extra tool allowed is the inline-comment tool. Only the repository name and pull request number enter the prompt |
@@ -96,14 +96,18 @@ Copilot settings ([MCP servers](mcp-servers.md)).
   and let the agent fetch the content as data.
 - `pull_request`, never `pull_request_target`, for anything that checks out
   or runs pull request code.
-- Every job has `timeout-minutes`; agent jobs also have a turn cap, an
-  explicit tool list and a stated set of people who may trigger them.
+- Every job has `timeout-minutes`; agent jobs also have a turn cap and a
+  stated set of people who may trigger them. The scheduled gardening job,
+  which can push and which nobody watches, lists its tools and sets
+  `--permission-mode default` so the list is enforced.
+- An agent job that holds secrets and checks out a pull request sets
+  `AGENT_HOOKS_RUN_PROJECT_CODE: "off"` and `persist-credentials: false`.
 - Logic lives in the `Makefile`, not in workflow files.
 
 `scripts/agent-config/validate.py` checks several of these on every
 `make agent-config-check`: a missing top-level permissions block, any use of
 `pull_request_target` and untrusted event text interpolated outside an `env:`
-assignment are errors; an action not pinned to a commit SHA is a warning.
+assignment, and an action not pinned to a commit SHA are all errors.
 
 On pull request events the Claude Code action restores `.claude/`,
 `.mcp.json`, `CLAUDE.md` and `AGENTS.md` from the base branch before running.

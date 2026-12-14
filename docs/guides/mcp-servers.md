@@ -11,12 +11,19 @@ VS Code and the Copilot command line read it. It defines one server:
 
 | Server | Type | Endpoint | Credential |
 |--------|------|----------|------------|
-| `github` | `http` | `https://api.githubcopilot.com/mcp/` | `Authorization: Bearer ${GITHUB_MCP_TOKEN}` |
+| `github` | `http` | `https://api.githubcopilot.com/mcp/readonly` | `Authorization: Bearer ${GITHUB_MCP_TOKEN}` |
 
 - `.claude/settings.json` approves it for Claude Code with
   `enabledMcpjsonServers: ["github"]`. The approval counts once the workspace
   is trusted; in an interactive session, a server that is in the file but not
   on that list waits for the person to approve it.
+- The endpoint is the server's read-only one: its tools can read issues,
+  pull requests, code and runs, and cannot push, merge or write a file.
+  Hooks do not inspect MCP tool calls, so a write-capable server would be a
+  way around the rules that cover `git` and `gh`. Writes go through those.
+  If a team needs a write tool from the server, add a deny rule for every
+  tool it does not need (`mcp__github__merge_pull_request`, for one) in the
+  same change.
 - `GITHUB_MCP_TOKEN` is read from the environment of the person or job
   running the agent. Use a fine-grained token limited to this repository and
   to the scopes you need; read-only is enough for most work.
@@ -69,8 +76,9 @@ A remote server over HTTP:
 - `${VAR}` expands to the environment variable; `${VAR:-default}` supplies a
   default when it is unset.
 - Never write a credential into the file. `scripts/agent-config/validate.py`
-  fails `make agent-config-check` when an `Authorization` header or a field
-  named like a token, key or secret holds a literal instead of a variable.
+  fails `make agent-config-check` when an `Authorization` header, a field or
+  flag named like a token, key, secret or password, or the user part of a URL
+  holds a literal instead of a variable.
 - Pin the version of anything fetched at start-up, as in the first example.
   An unpinned package is code that can change under you.
 - Document the variable names (never the values) in `.env.example` and in

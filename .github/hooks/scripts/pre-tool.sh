@@ -26,12 +26,13 @@ case "$TOOL_NAME" in
 
   create | edit | write | str_replace | insert | apply_patch)
     path="$(target_path)"
-    [[ -n "$path" ]] || exit 0
-    apply_copilot_policy "$POLICY_DIR/path-policy.sh" write "$path"
+    [[ -z "$path" ]] || apply_copilot_policy "$POLICY_DIR/path-policy.sh" write "$path"
     case "$path" in
       .claude/hooks/policy/secret-patterns.txt | scripts/agent-config/tests/*) exit 0 ;;
     esac
-    content="$(arg '.file_text // .content // .new_str // .new_string // .newString // .patch')"
+    # Scanned even when no path was recognised (a patch names its files inside
+    # its own text), so a credential cannot ride in on an unknown payload shape.
+    content="$(arg '.file_text // .content // .new_str // .new_string // .newString // .patch // .input')"
     if [[ -n "$content" ]]; then
       apply_copilot_policy "$POLICY_DIR/secret-scan.sh" <<<"$content"
     fi

@@ -12,6 +12,13 @@
 # Environment:
 #   AGENT_STOP_GATE=off        disable the gate (for humans exploring; not for CI)
 #   AGENT_STOP_GATE_ATTEMPTS   consecutive blocks before giving up (default 3)
+#   AGENT_HOOKS_RUN_PROJECT_CODE=off
+#                              never run the project's own commands from a hook.
+#                              For agent jobs in CI that hold secrets, where the
+#                              Makefile may come from an unreviewed branch.
+#
+# State lives in .claude/scratch/gate/, which the agent can write. It is read
+# as data only (compared as text, or parsed as a number), never evaluated.
 
 set -uo pipefail
 
@@ -21,9 +28,16 @@ session="${1:-default}"
 session="${session//[^A-Za-z0-9_-]/_}"
 max_attempts="${AGENT_STOP_GATE_ATTEMPTS:-3}"
 dedupe_seconds="${AGENT_STOP_GATE_DEDUPE_SECONDS:-15}"
+[[ "$max_attempts" =~ ^[0-9]+$ ]] || max_attempts=3
+[[ "$dedupe_seconds" =~ ^[0-9]+$ ]] || dedupe_seconds=15
 
 if [[ "${AGENT_STOP_GATE:-on}" == off ]]; then
   log_decision bypass "AGENT_STOP_GATE=off: stop gate skipped for session $session"
+  echo pass
+  exit 0
+fi
+
+if [[ "${AGENT_HOOKS_RUN_PROJECT_CODE:-on}" == off ]]; then
   echo pass
   exit 0
 fi
@@ -63,8 +77,15 @@ fi
 
 cd "$PROJECT_DIR" || { echo pass; exit 0; }
 
+# GNU timeout is "gtimeout" on macOS with coreutils. Without either, the limit
+# is the hook's own timeout in the agent's settings.
 runner=(make verify-fast)
-if command -v timeout >/dev/null 2>&1; then runner=(timeout 600 make verify-fast); fi
+for limiter in timeout gtimeout; do
+  if command -v "$limiter" >/dev/null 2>&1; then
+    runner=("$limiter" 600 make verify-fast)
+    break
+  fi
+done
 
 if "${runner[@]}" >"$log" 2>&1; then
   # Formatters may have touched files; fingerprint the tree as it is now.
@@ -74,7 +95,14 @@ if "${runner[@]}" >"$log" 2>&1; then
   exit 0
 fi
 
-attempts=$(( $(cat "$state.attempts" 2>/dev/null || echo 0) + 1 ))
+# Arithmetic expansion evaluates what it is given, so the counter is checked
+# to be a plain number before it gets near one.
+attempts="$(cat "$state.attempts" 2>/dev/null || true)"
+[[ "$attempts" =~ ^[0-9]+$ ]] || attempts=0
+attempts=$((attempts + 1))
+# The run may have written reports or caches; fingerprint the tree as it is
+# now, or the next stop on an untouched tree would look like a new one.
+fingerprint="$(tree_fingerprint)"
 echo "$fingerprint" >"$state.fail"
 
 if (( attempts >= max_attempts )); then

@@ -29,7 +29,10 @@ first_match() {
 }
 
 # Elided code: the file is now broken or incomplete.
-hit="$(first_match "${C}(\.\.\.|…)?[[:space:]]*((the )?(rest|remainder) of (the |this )?(code|file|function|implementation|class|method)|existing (code|implementation|logic)( here| remains| unchanged)?|(previous|other|remaining) (code|methods|functions|imports) (here|remain|unchanged)|(your|actual) (code|implementation|logic) (goes )?here|implementation (goes )?here|same as (before|above))")"
+# The phrase must be the whole comment: "Existing code paths rely on this
+# header." is a sentence about the code, not a stand-in for it.
+TAIL='([[:space:]]+(here|goes here|omitted|unchanged|as before|as is|(remains?|stays?|is) (here|the same|unchanged|as before|as is)))*[[:space:]]*(\.|…)*[[:space:]]*(\*/|-->)?[[:space:]]*$'
+hit="$(first_match "${C}(\.\.\.|…)?[[:space:]]*((the )?(rest|remainder) of (the |this )?(code|file|function|implementation|class|method)|existing (code|implementation|logic)|(previous|other|remaining) (code|methods|functions|imports)|(your|actual) (code|implementation|logic)|implementation|same as (before|above))${TAIL}")"
 if [[ -n "$hit" ]]; then
   echo "block|Placeholder comment instead of code (line $hit). Write the complete code; never elide existing code with a comment."
 fi
@@ -44,13 +47,15 @@ if [[ -n "$hit" ]]; then
 fi
 
 # Tool attribution.
-hit="$(first_match "${C}.*\b(generated|written|created|authored|produced|suggested)[[:space:]]+(by|with|using)[[:space:]]+(claude|copilot|chatgpt|gpt-?[0-9]*|codex|gemini|cursor|an? ai|ai|an? llm|llm)\b")"
+# The name must end the phrase: "created with cursor.execute" is about a
+# database cursor.
+hit="$(first_match "${C}.*\b(generated|written|created|authored|produced|suggested)[[:space:]]+(by|with|using)[[:space:]]+(claude|copilot|chatgpt|gpt-?[0-9]*|codex|gemini|cursor|an? ai|ai|an? llm|llm)([^A-Za-z0-9_.(]|\.[[:space:]]|\.?\$)")"
 if [[ -n "$hit" ]]; then
   echo "warn|Comment attributes the code to an AI tool (line $hit). Authorship lives in git metadata, not in source comments."
 fi
 
 # TODO / FIXME without an issue reference.
-hit="$(grep -m1 -nE -- "${C}.*\b(TODO|FIXME|HACK|XXX)\b" <<<"$text" | grep -vE '\b(TODO|FIXME|HACK|XXX)\((#[0-9]+|[A-Z][A-Z0-9]+-[0-9]+)\)' | cut -c1-160)"
+hit="$(grep -nE -- "${C}.*\b(TODO|FIXME|HACK|XXX)\b" <<<"$text" | grep -vE '\b(TODO|FIXME|HACK|XXX)\((#[0-9]+|[A-Z][A-Z0-9]+-[0-9]+)\)' | head -n 1 | cut -c1-160)"
 if [[ -n "$hit" ]]; then
   echo "warn|TODO without a tracked reference (line $hit). Use TODO(#123) or TODO(ABC-123), or finish the work now."
 fi

@@ -94,6 +94,10 @@ it that way.
 4. Run `make sync-agent-config` to write the Copilot mirror under
    `.github/agents/`, and add a row to the agent catalog.
 
+An agent definition grants tools and can register hooks, so
+`.claude/agents/` is a governance path: an agent that edits it is asked for
+human approval first.
+
 ## Add or change a hook
 
 Rules are written once and enforced for both tools.
@@ -145,10 +149,11 @@ and keep untrusted event text out of scripts and prompts.
 
 ## Governance
 
-Settings, hooks, workflows, code owners, `.mcp.json` and
-`scripts/agent-config/` are the guardrails themselves. An agent editing them
-is asked for human approval by the path policy (the Copilot cloud agent is
-refused outright), and `.github/CODEOWNERS` routes the pull request to their
-owners. Explain what changes and why; never weaken a gate to get past it.
-Rules, skills and subagent definitions are not gated by the hooks, but they
-are covered by code-owner review.
+Settings, hooks, subagent definitions, workflows, code owners, `.mcp.json`,
+`scripts/agent-config/`, `scripts/dev/` and the `Makefile` are the guardrails
+themselves, or code the guardrails run. An agent editing them is asked for
+human approval by the path policy (the Copilot cloud agent is refused
+outright), and `.github/CODEOWNERS` routes the pull request to their owners.
+Explain what changes and why; never weaken a gate to get past it. Rules and
+skills are not gated by the hooks, but they are covered by code-owner
+review.

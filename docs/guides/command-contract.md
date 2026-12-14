@@ -112,7 +112,8 @@ Both tasks can be overridden like any other.
 - **Honest exit status.** Non-zero on any failure, with a message that states
   what failed and how to fix it.
 - **Fast enough for the gate.** `make verify-fast` runs at every agent stop
-  with a ten-minute limit. Keep slow suites in `test-functional`.
+  with a ten-minute limit (fifteen where GNU `timeout` is not installed).
+  Keep slow suites in `test-functional`.
 - **No secrets.** Targets read configuration from the environment; they never
   print it.
 - **Logic lives here, not in workflow files.** CI calls the same targets, so

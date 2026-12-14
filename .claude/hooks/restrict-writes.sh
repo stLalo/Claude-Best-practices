@@ -18,6 +18,14 @@ file="$(field '.tool_input.file_path // .tool_input.notebook_path')"
 [[ -n "$file" ]] || exit 0
 path="$(rel_path "$file")"
 
+# "docs/../src/app.py" starts with "docs/" and is not under it.
+case "/$path/" in
+  */../* | */./* | *//*)
+    pretool_decision deny "Write to a plain path without '..', './' or '//' segments; '$path' cannot be checked against this agent's remit."
+    exit 0
+    ;;
+esac
+
 for allowed in "$@"; do
   case "$allowed" in
     */) [[ "$path" == "$allowed"* ]] && exit 0 ;;

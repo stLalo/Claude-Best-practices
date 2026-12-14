@@ -1,6 +1,6 @@
 ---
 # GENERATED from .claude/agents/security-reviewer.md - edit that file, then run: make sync-agent-config
-name: security-reviewer
+name: "security-reviewer"
 description: "Independent, read-only security review of a diff. Use for every tier 2 change and whenever a diff touches authentication, authorisation, cryptography, input handling, file or network access, dependencies, CI workflows, hooks, MCP configuration or agent instructions. Give it the base and head refs or the files to review."
 tools: ["read", "search", "execute"]
 ---

@@ -1,6 +1,6 @@
 ---
 # GENERATED from .claude/agents/acceptance-verifier.md - edit that file, then run: make sync-agent-config
-name: acceptance-verifier
+name: "acceptance-verifier"
 description: "Independent check that finished work actually meets its spec and acceptance criteria. Use after implementation and before code review, with fresh context. Give it the spec or plan path (or the issue text) and the base ref. It reads, runs the checks itself and reports evidence for each criterion; it never edits files."
 tools: ["read", "search", "execute"]
 ---

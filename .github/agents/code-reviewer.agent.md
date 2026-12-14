@@ -1,6 +1,6 @@
 ---
 # GENERATED from .claude/agents/code-reviewer.md - edit that file, then run: make sync-agent-config
-name: code-reviewer
+name: "code-reviewer"
 description: "Independent, read-only review of a diff for correctness, design, tests, maintainability and comment quality. Use after implementation and before a pull request is opened or marked ready, with fresh context (it must not have written the code). Give it the base and head refs or a list of files, plus the spec or plan path when one exists."
 tools: ["read", "search", "execute"]
 ---

@@ -1,6 +1,6 @@
 ---
 # GENERATED from .claude/agents/implementer.md - edit that file, then run: make sync-agent-config
-name: implementer
+name: "implementer"
 description: "Implements one well-defined task from an approved plan, test first, and proves it works. Use when a plan task or a small, fully specified change is ready to build. Give it the plan path, the task number and any decisions already made. It edits code and tests; it does not change scope, governance files or the plan's design."
 tools: ["read", "search", "edit", "execute"]
 ---

@@ -8,6 +8,7 @@
 
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib/common.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/lib/shell-text.sh"
 
 require_jq
 read_input
@@ -20,37 +21,65 @@ refuse() {
   exit 0
 }
 
-# Redirections to files, command substitution and background jobs can write or
-# hide work. Discarding or merging stderr is harmless and stays allowed.
-stripped="$(sed -E 's/[0-9]*>&[0-9]+//g; s#[0-9]*>[[:space:]]*/dev/null##g' <<<"$command")"
+# Substitutions run commands this script never sees, even inside double quotes.
+case "$command" in
+  *'$('* | *'`'* | *'<('* | *'>('*) refuse "Command and process substitution are not allowed." ;;
+esac
+
+# Quoted strings are arguments, not commands: a "|" or ">" inside one must not
+# split the line or look like a redirection.
+plain="$(dequote drop "$command")" || refuse "The command has an unterminated quote."
+
+# Redirections to files and background jobs can write or hide work.
+# Discarding or merging stderr is harmless and stays allowed.
+stripped="$(sed -E 's/[0-9]*>&[0-9]+//g; s#[0-9]*>[[:space:]]*/dev/null##g' <<<"$plain")"
 case "$stripped" in
   *'>'*) refuse "Writing to files through redirection is not allowed." ;;
-  *'$('* | *'`'*) refuse "Command substitution is not allowed." ;;
 esac
 
 allowed_git='status|diff|log|show|blame|ls-files|ls-tree|rev-parse|rev-list|merge-base|describe|shortlog|grep|cat-file|name-rev|for-each-ref'
 allowed_gh='(pr|issue|run|release) (view|list|diff|checks|status)'
 allowed_tools='ls|cat|head|tail|wc|grep|rg|sort|uniq|cut|tr|jq|file|stat|diff|tree|pwd|true|echo|printf|test|column|nl'
 
+has() { grep -qE -- "$1" <<<"$segment"; }
+
+# sed is allowed for one thing: printing a line range. The script is quoted,
+# so the ranges are counted in the original text and matched to the segments.
+sed_ranges=$(($(grep -oE "sed -n ['\"]?[0-9]+(,([0-9]+|\\\$))?p['\"]? " <<<"$command " | wc -l)))
+
+# Split on ; & | with a real newline (BSD sed cannot write one in a replacement).
 while IFS= read -r segment; do
-  segment="$(sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' <<<"$segment")"
+  segment="${segment#"${segment%%[![:space:]]*}"}"
+  segment="${segment%"${segment##*[![:space:]]}"}"
   [[ -n "$segment" ]] || continue
-  if grep -qE "^git( -C [^[:space:]]+| --no-pager)* ($allowed_git)([[:space:]]|$)" <<<"$segment"; then
-    grep -qE -- '--output(=|[[:space:]])' <<<"$segment" && refuse "'git --output' writes a file."
+  if has "^git( -C [^[:space:]]+| --no-pager)* ($allowed_git)([[:space:]]|$)"; then
+    has '--output(=|[[:space:]])' && refuse "'git --output' writes a file."
+    has '[[:space:]](-O|--open-files-in-pager)' && refuse "'git grep -O' runs a program."
+    has '[[:space:]]--ext-diff' && refuse "'git --ext-diff' runs a program."
     continue
   fi
-  grep -qE "^git( --no-pager)? branch( (--show-current|-a|-r|-v|-vv|--list|--contains [^[:space:]]+))*$" <<<"$segment" && continue
-  grep -qE "^gh $allowed_gh([[:space:]]|$)" <<<"$segment" && continue
-  grep -qE "^($allowed_tools)([[:space:]]|$)" <<<"$segment" && continue
-  if grep -qE '^find([[:space:]]|$)' <<<"$segment"; then
-    grep -qE -- '-(delete|exec|execdir|ok|okdir|fprint|fprintf|fls)' <<<"$segment" && refuse "'find' with an action that runs commands or writes is not allowed."
+  has "^git( --no-pager)? branch( (--show-current|-a|-r|-v|-vv|--list|--contains [^[:space:]]+))*$" && continue
+  has "^gh $allowed_gh([[:space:]]|$)" && continue
+  if has "^($allowed_tools)([[:space:]]|$)"; then
+    case "${segment%% *}" in
+      sort) has '[[:space:]](-[a-zA-Z]*o|--output)' && refuse "'sort -o' writes a file." ;;
+      tree) has '[[:space:]]-o([[:space:]]|$)' && refuse "'tree -o' writes a file." ;;
+      rg) has '[[:space:]]--pre([=[:space:]]|$)' && refuse "'rg --pre' runs a program." ;;
+      file) has '[[:space:]](-[a-zA-Z]*C|--compile)' && refuse "'file -C' writes a file." ;;
+      uniq) has '^uniq( -[^[:space:]]+)*( [^-[:space:]][^[:space:]]*){2}' && refuse "'uniq' with two file names writes the second." ;;
+    esac
     continue
   fi
-  if grep -qE '^sed([[:space:]]|$)' <<<"$segment"; then
-    grep -qE -- '(^|[[:space:]])(-i|--in-place)' <<<"$segment" && refuse "'sed -i' edits files."
+  if has '^find([[:space:]]|$)'; then
+    has '-(delete|exec|execdir|ok|okdir|fprint|fprintf|fls)' && refuse "'find' with an action that runs commands or writes is not allowed."
     continue
   fi
+  if has '^sed -n [^[:space:]]+( |$)' && ((sed_ranges > 0)); then
+    sed_ranges=$((sed_ranges - 1))
+    continue
+  fi
+  has '^sed([[:space:]]|$)' && refuse "'sed' is allowed only to print a line range: sed -n '10,20p' <file>. Use the Read tool for anything else."
   refuse "'${segment%% *}' is not on the read-only command list (git inspection, gh view/list/diff, and text tools such as cat, grep, rg, jq, find)."
-done < <(sed -E 's/(\|\||&&|;|\||&)/\n/g' <<<"$stripped")
+done <<<"${stripped//[;&|]/$'\n'}"
 
 exit 0

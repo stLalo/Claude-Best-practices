@@ -47,8 +47,8 @@ target_path() {
   rel_path "$path"
 }
 
-# apply_copilot_policy <policy script> [args...]: emits a decision and exits
-# when the verdict is deny or ask; returns silently on allow.
+# apply_copilot_policy <policy script> [args...]: returns silently on allow;
+# emits a decision and exits on deny, ask, a crash or an unrecognised verdict.
 apply_copilot_policy() {
   local output verdict reason
   if ! output="$("$@")"; then
@@ -58,8 +58,13 @@ apply_copilot_policy() {
   verdict="$(head -n 1 <<<"$output")"
   reason="$(tail -n +2 <<<"$output")"
   case "$verdict" in
+    allow) ;;
     deny | ask)
       copilot_decision "$verdict" "$reason"
+      exit 0
+      ;;
+    *)
+      copilot_decision deny "Policy script gave no verdict: $1"
       exit 0
       ;;
   esac

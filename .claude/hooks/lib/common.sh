@@ -57,14 +57,22 @@ pretool_decision() {
 }
 
 # Runs a policy script and turns its "verdict<newline>reason" output into a
-# PreToolUse decision.
+# PreToolUse decision. Returns on allow; emits the decision and exits the hook
+# on anything else, including a policy that crashed or said nothing.
 apply_policy() {
   local output verdict reason
   output="$("$@")" || { pretool_decision deny "Policy script failed: $1"; exit 0; }
   verdict="$(head -n 1 <<<"$output")"
   reason="$(tail -n +2 <<<"$output")"
   case "$verdict" in
-    deny|ask) pretool_decision "$verdict" "$reason" ;;
+    allow) ;;
+    deny|ask)
+      pretool_decision "$verdict" "$reason"
+      exit 0 ;;
+    # A guard that answers nothing recognisable has not said yes.
+    *)
+      pretool_decision deny "Policy script gave no verdict: $1. Run 'make agent-config-check' and fix the hook before continuing."
+      exit 0 ;;
   esac
 }
 

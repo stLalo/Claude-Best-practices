@@ -186,7 +186,11 @@ run_rust() {
     format-check) log "rust: cargo fmt --check"; cargo fmt --check; mark_ran ;;
     lint) log "rust: cargo clippy"; cargo clippy --all-targets -- -D warnings; mark_ran ;;
     typecheck) log "rust: cargo check"; cargo check --all-targets; mark_ran ;;
-    test) log "rust: cargo test ${extra[*]:-}"; cargo test "${extra[@]}"; mark_ran ;;
+    test)
+      if [[ ${#extra[@]} -gt 0 ]]; then log "rust: cargo test ${extra[*]}"; cargo test "${extra[@]}"
+      else log "rust: cargo test"; cargo test
+      fi
+      mark_ran ;;
     test-functional)
       if [[ -f tests/functional.rs || -d tests/functional ]]; then
         log "rust: cargo test --test functional"; cargo test --test functional; mark_ran
@@ -230,7 +234,11 @@ run_file_task() {
     *.go)
       if have gofmt && [[ "$task" == format-file ]]; then gofmt -w "$file"; fi ;;
     *.rs)
-      if have rustfmt && [[ "$task" == format-file ]]; then rustfmt --edition 2021 "$file"; fi ;;
+      if have rustfmt && [[ "$task" == format-file ]]; then
+        # rustfmt on a single file does not read the edition from Cargo.toml.
+        edition="$(sed -nE 's/^edition[[:space:]]*=[[:space:]]*"([0-9]+)".*/\1/p' Cargo.toml 2>/dev/null | head -n 1)"
+        rustfmt --edition "${edition:-2021}" "$file"
+      fi ;;
     *.sh)
       if [[ "$task" == lint-file ]] && have shellcheck; then shellcheck "$file"; fi ;;
   esac
