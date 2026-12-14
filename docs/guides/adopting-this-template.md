@@ -60,7 +60,7 @@ These settings cannot be committed; a repository administrator sets them.
 | Setting | Where | Value |
 |---------|-------|-------|
 | Branch ruleset for the default branch | Settings, Rules | Require a pull request; require review from code owners; require the status check `Verify` from the CI workflow, and `Functional tests` once they exist; block force pushes and deletions |
-| Secret `ANTHROPIC_API_KEY` (or `CLAUDE_CODE_OAUTH_TOKEN`) | Settings, Secrets and variables, Actions | Needed by the three Claude workflows. To use the token instead of the key, switch the commented input in each workflow |
+| Secret `ANTHROPIC_API_KEY` (or `CLAUDE_CODE_OAUTH_TOKEN`) | Settings, Secrets and variables, Actions | Needed by the four workflows that run Claude. To use the token instead of the key, replace the `anthropic_api_key` input with `claude_code_oauth_token` (shown commented in `.github/workflows/claude.yml`); the security review workflow accepts only the API key |
 | Variable `CONTRACT_STRICT` | Settings, Secrets and variables, Actions, Variables | `1` once step 3 is done |
 | Variable `CLAUDE_SECURITY_REVIEW_MODEL` | Same place | Optional; leave unset for the action's default |
 | Claude GitHub App | Installed on the repository | Needed for the Claude workflows to comment and push branches |
@@ -119,6 +119,12 @@ problem go away. If a guardrail is wrong, fix the rule and add a test case
   ([learning loop](../workflow/learning-loop.md)); run `/audit-agent-config`
   after any change under `.claude/` or `.github/`.
 - Extend deliberately: [extending the agent configuration](extending-the-agent-config.md).
+- Rolling this out to many repositories: once the setup has settled, package
+  the skills, subagents and hooks as a Claude Code plugin, publish it through
+  a plugin marketplace your organisation controls, and enforce the
+  non-negotiable parts (deny rules, hooks, allowed MCP servers) with managed
+  settings. Repositories then keep only what is specific to them. This
+  template stops short of that step on purpose: start with one repository.
 - To take later improvements from this template, compare directories and
   port changes by hand. Your rules, docs and overrides are yours; the policy
   scripts, validators and adapters are the parts worth keeping in step, and
