@@ -51,7 +51,9 @@ if matches "${B}git[[:space:]]+(-[^[:space:]]+[[:space:]]+)*push([[:space:]]|\$)
   if matches "[[:space:]](origin[[:space:]]+)?(HEAD:)?(refs/heads/)?(main|master|trunk|production|release)([[:space:]]|\$)"; then
     verdict deny "Direct pushes to a protected branch are not allowed. Push your feature branch and open a pull request."
   fi
-  current_branch="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
+  # POLICY_CURRENT_BRANCH lets the tests pin the branch; agents cannot use it
+  # to dodge the rule because hooks run in the harness's environment.
+  current_branch="${POLICY_CURRENT_BRANCH:-$(git rev-parse --abbrev-ref HEAD 2>/dev/null || true)}"
   case "$current_branch" in
     main|master|trunk|production|release)
       if ! matches "push[[:space:]]+[^[:space:]-][^[:space:]]*[[:space:]]+[^[:space:]]+"; then

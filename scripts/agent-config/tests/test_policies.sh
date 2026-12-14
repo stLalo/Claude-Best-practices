@@ -13,6 +13,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 POLICY="$ROOT/.claude/hooks/policy"
 HOOKS="$ROOT/.claude/hooks"
 export CLAUDE_PROJECT_DIR="$ROOT"
+# Verdicts for a bare `git push` depend on the current branch. Pin it, so the
+# suite gives the same answer on a feature branch, in CI and on main.
+export POLICY_CURRENT_BRANCH="feature/policy-tests"
 
 # Decisions made while testing must not pollute the real decision log.
 SCRATCH_BACKUP=""
@@ -105,6 +108,9 @@ allow | make verify
 allow | env FOO=1 make test
 ask   | printenv
 CASES
+
+check command deny "$(POLICY_CURRENT_BRANCH=main "$POLICY/command-policy.sh" "git push" | head -n 1)" "bare git push while on main"
+check command allow "$(POLICY_CURRENT_BRANCH=feature/x "$POLICY/command-policy.sh" "git push" | head -n 1)" "bare git push on a feature branch"
 
 # ------------------------------------------------------------- path policy ---
 path_case() {
